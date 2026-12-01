@@ -1,0 +1,8 @@
+{
+  "expected_epoch": 5,
+  "operator": "handover-desk",
+  "key": "frozen-board",
+  "revision": 1,
+  "blocked": true,
+  "reason": "实时冻结 HLD-2026-01：交接盘点未完成"
+}

@@ -5,7 +5,7 @@ from .model import Candidate, Conflict, Missing, Request, identifier, integer, m
 from .prop_generations.service import Catalog
 from .stock_postings.service import compile_index, inspect_query
 from .transfer_clock.service import distribution, epoch_horizon, validate as check_signal
-from .recall_notices.service import available, eligible_revision, validate as check_rules
+from .recall_notices.service import review, eligible_revision, validate as check_rules
 from .shelf_order.service import choose_with_metrics, validate as check_ranking
 from .circulation_log.contracts import RunKey, rolling_funnel
 from .circulation_log.service import Receipts
@@ -19,7 +19,7 @@ def prepare(records, options, before, changes):
 
 
 def evaluate(envelope, query, recorder):
-    admitted, restrictions = available(envelope,query)
+    admitted, restrictions, blocked = review(envelope, query)
     visibility = replace(envelope,rows=admitted)
     matches, retrieval = inspect_query(visibility,query)
     window = epoch_horizon(envelope,query.at)
@@ -28,7 +28,13 @@ def evaluate(envelope, query, recorder):
     candidates, warnings = assess(visibility,query,hits,cohort)
     combined = restrictions | {code:warnings[code]+restrictions.get(code,0) for code in warnings}
     response = choose_with_metrics(envelope,query,cohort,candidates)
-    return response | {'filtered':combined,'signals':asdict(bands),'recalled':retrieval['methods'] and len(matches) or 0,
+    return response | {'filtered':combined,'blocked':blocked,
+                       'adjudication':{'catalog_rows':len(envelope.rows),
+                                       'visible_rows':len(admitted)+len(blocked),
+                                       'borrowable_rows':len(admitted),
+                                       'blocked_rows':len(blocked),
+                                       'facts':envelope.facts.summary()},
+                       'signals':asdict(bands),'recalled':retrieval['methods'] and len(matches) or 0,
                        'observation_window':window,'search':retrieval,'route':cohort.lane,'experiment':cohort.experiment,'bucket':cohort.bucket,
                        'digest':envelope.digest,'at':query.at,'route_reason':cohort.reason}
 
@@ -50,6 +56,7 @@ class Desk:
         loaded = self.catalog.read()
         report = self.catalog.release_info(loaded.version)
         return dict(head=health(loaded),history=self.catalog.history(),generation=report,
+                    facts=self.catalog.fact_summary(),
                     observations=self.receipts.summary(loaded.epoch),recent=self.receipts.timeline(loaded.epoch,0,20))
 
     def find(self, incoming):

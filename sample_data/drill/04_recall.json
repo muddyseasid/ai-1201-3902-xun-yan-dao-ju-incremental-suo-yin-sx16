@@ -1,0 +1,9 @@
+{
+  "expected_epoch": 3,
+  "operator": "recall-office",
+  "key": "hazard-rail",
+  "through": 2,
+  "window": [10000, 20000],
+  "region": "all",
+  "reason": "撤回令 RC-2026-01：铰链复验缺陷，覆盖第 2 修订及更早版本"
+}

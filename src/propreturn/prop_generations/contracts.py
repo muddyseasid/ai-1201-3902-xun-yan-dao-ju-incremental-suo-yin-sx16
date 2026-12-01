@@ -1,6 +1,7 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Mapping
 
+from ..business_facts.contracts import BusinessFacts
 from ..model import ContractError, identifier, integer, mapping, record, sequence
 
 
@@ -14,6 +15,7 @@ class Snapshot:
     policy: Mapping
     holds: Mapping
     rows: Mapping
+    facts: BusinessFacts = field(default_factory=BusinessFacts.empty)
 
 
 @dataclass(frozen=True)

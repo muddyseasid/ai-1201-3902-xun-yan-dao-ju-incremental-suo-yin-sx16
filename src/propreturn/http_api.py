@@ -45,6 +45,9 @@ def operations(service):
         '/releases':Resource('Write a new release','POST',service.catalog.promote),
         '/holds':Resource('Change item availability','POST',service.catalog.hold),
         '/rollback':Resource('Restore active generation','POST',service.catalog.restore),
+        '/recalls':Resource('Register a recall order that survives rollback','POST',service.catalog.register_recall),
+        '/discontinuations':Resource('Register a discontinuation order','POST',service.catalog.register_discontinuation),
+        '/sign-offs':Resource('Register a release sign-off covering the current revision','POST',service.catalog.register_signoff),
         '/funnel':Resource('Rolling operational outcomes','POST',service.funnel),
         '/outcomes':Resource('Publish delivery status','POST',service.receipts.record_outcome),
     }

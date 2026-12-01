@@ -1,0 +1,54 @@
+{
+  "expected_epoch": 1,
+  "operator": "wrong-batch",
+  "records": [
+    {
+      "key": "hazard-rail",
+      "revision": 2,
+      "title": "折叠护栏隐患件（整批误发修订）",
+      "body": "折叠护栏隐患件。错误批次把未复验的护栏修订一并发布。",
+      "region": "central",
+      "group": "rail",
+      "roles": [],
+      "tags": ["护栏", "舞台构件"],
+      "facets": {"class": "护栏"},
+      "starts": 10000,
+      "ends": 20000,
+      "attributes": {"disposition": "released", "clearance_revision": 2}
+    },
+    {
+      "key": "signed-good",
+      "revision": 2,
+      "title": "复检合格护栏推车（整批误发修订）",
+      "body": "复检合格护栏推车。错误批次携带了第二修订的签核标记。",
+      "region": "central",
+      "group": "cart",
+      "roles": [],
+      "tags": ["护栏", "推车"],
+      "facets": {"class": "护栏"},
+      "starts": 10000,
+      "ends": 20000,
+      "attributes": {
+        "disposition": "released",
+        "clearance_revision": 2,
+        "reinstatements": [
+          {"revision": 2, "by": "inspector", "window": [0, 1000000000000]}
+        ]
+      }
+    },
+    {
+      "key": "delayed-bad-row",
+      "revision": 1,
+      "title": "期限颠倒的坏行护栏",
+      "body": "坏行。",
+      "region": "central",
+      "group": "rail",
+      "roles": [],
+      "tags": ["护栏"],
+      "facets": {},
+      "starts": 15001,
+      "ends": 15000,
+      "attributes": {}
+    }
+  ]
+}

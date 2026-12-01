@@ -1,0 +1,9 @@
+{
+  "expected_epoch": 6,
+  "operator": "quality-desk",
+  "key": "signed-good",
+  "revision": 1,
+  "by": "inspector",
+  "window": [10000, 20000],
+  "reason": "签核 SG-2026-01：回退后当前第 1 修订复检合格，覆盖当前修订"
+}

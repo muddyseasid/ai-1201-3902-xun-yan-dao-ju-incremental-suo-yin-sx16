@@ -1,0 +1,9 @@
+{
+  "query": "护栏",
+  "actor": "pre-show-desk",
+  "at": 12000,
+  "region": "central",
+  "roles": [],
+  "limit": 10,
+  "request_id": "pre-show-borrow-list"
+}

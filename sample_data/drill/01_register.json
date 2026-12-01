@@ -1,0 +1,75 @@
+{
+  "expected_epoch": 0,
+  "operator": "duty-desk",
+  "records": [
+    {
+      "key": "hazard-rail",
+      "revision": 1,
+      "title": "折叠护栏隐患件",
+      "body": "折叠护栏隐患件。铰链复验未通过，批次存在回撤风险。",
+      "region": "central",
+      "group": "rail",
+      "roles": [],
+      "tags": ["护栏", "舞台构件"],
+      "facets": {"class": "护栏"},
+      "starts": 10000,
+      "ends": 20000,
+      "attributes": {"disposition": "released", "clearance_revision": 1}
+    },
+    {
+      "key": "stopped-lamp",
+      "revision": 1,
+      "title": "八孔灯架护栏停办件",
+      "body": "八孔灯架护栏停办件。厂家已停办该型号，配件断供。",
+      "region": "central",
+      "group": "light",
+      "roles": [],
+      "tags": ["护栏", "灯架"],
+      "facets": {"class": "护栏"},
+      "starts": 10000,
+      "ends": 20000,
+      "attributes": {"disposition": "released", "clearance_revision": 1}
+    },
+    {
+      "key": "frozen-board",
+      "revision": 1,
+      "title": "月台备用护栏板",
+      "body": "月台备用护栏板。交接盘点时临时冻结，等待当班确认。",
+      "region": "central",
+      "group": "platform",
+      "roles": [],
+      "tags": ["护栏", "月台"],
+      "facets": {"class": "护栏"},
+      "starts": 10000,
+      "ends": 20000,
+      "attributes": {"disposition": "released", "clearance_revision": 1}
+    },
+    {
+      "key": "signed-good",
+      "revision": 1,
+      "title": "复检合格护栏推车",
+      "body": "复检合格护栏推车。当前修订已经现场签核，可开场借用。",
+      "region": "central",
+      "group": "cart",
+      "roles": [],
+      "tags": ["护栏", "推车"],
+      "facets": {"class": "护栏"},
+      "starts": 10000,
+      "ends": 20000,
+      "attributes": {
+        "disposition": "released",
+        "clearance_revision": 1,
+        "reinstatements": [
+          {"revision": 1, "by": "inspector", "window": [0, 10000], "note": "旧班次签核，开场时点已过期"}
+        ]
+      }
+    }
+  ],
+  "policy": {
+    "aliases": {},
+    "selection": {},
+    "guard": {"review_roles": ["inspector"]},
+    "signal": {},
+    "operation": {}
+  }
+}

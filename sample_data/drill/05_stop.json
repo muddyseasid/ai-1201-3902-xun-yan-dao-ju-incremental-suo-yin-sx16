@@ -1,0 +1,7 @@
+{
+  "expected_epoch": 4,
+  "operator": "operations-desk",
+  "key": "stopped-lamp",
+  "window": [10000, 20000],
+  "reason": "停办令 ST-2026-01：厂家停办八孔灯架护栏型号"
+}

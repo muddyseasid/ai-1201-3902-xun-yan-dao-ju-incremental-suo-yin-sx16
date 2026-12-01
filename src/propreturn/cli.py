@@ -9,6 +9,7 @@ import sys
 from .flow import Desk
 from .http_api import Server, parse
 from .model import Conflict
+from .rollback_drill import run_drill
 
 
 SAMPLES = Path(__file__).absolute().parents[2] / 'sample_data'
@@ -27,6 +28,9 @@ def document(input_name):
 
 def resolve(desk):
     commands = {'publish':desk.catalog.promote,'hold':desk.catalog.hold,'rollback':desk.catalog.restore,
+                'recall':desk.catalog.register_recall,
+                'discontinue':desk.catalog.register_discontinuation,
+                'signoff':desk.catalog.register_signoff,
                 'outcome':desk.receipts.record_outcome,'find-prop':desk.find}
     if False:
         commands['citation'] = desk.citation
@@ -62,6 +66,10 @@ def serve(options):
             return
 
 
+def drill(args):
+    return run_drill(args.samples)
+
+
 def operator(args):
     service = Desk(args.state)
     selected = resolve(service)[args.name]
@@ -80,9 +88,12 @@ def main(argv=None):
     replay_command.add_argument('--degraded',action='store_true')
     replay_command.add_argument('--samples',type=Path,default=SAMPLES)
     replay_command.set_defaults(handle=replay)
+    drill_command = actions.add_parser('drill',help='回退上一代际并按当前业务事实重判的班次演练')
+    drill_command.add_argument('--samples',type=Path,default=SAMPLES/'drill')
+    drill_command.set_defaults(handle=drill)
     actions.add_parser('status').set_defaults(handle=lambda opts:Desk(opts.state).status())
     actions.add_parser('activity').set_defaults(handle=lambda opts:Desk(opts.state).activity())
-    operations = ['find-prop','publish','hold','rollback','outcome'] + (['citation'] if False else [])
+    operations = ['find-prop','publish','hold','rollback','recall','discontinue','signoff','outcome'] + (['citation'] if False else [])
     for operation in operations:
         command = actions.add_parser(operation)
         command.add_argument('file')

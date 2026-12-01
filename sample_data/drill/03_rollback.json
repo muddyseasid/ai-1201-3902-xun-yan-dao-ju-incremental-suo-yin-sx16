@@ -1,0 +1,6 @@
+{
+  "expected_epoch": 2,
+  "version": 1,
+  "operator": "duty-desk",
+  "reason": "整批发布有误，回退到上一代际"
+}

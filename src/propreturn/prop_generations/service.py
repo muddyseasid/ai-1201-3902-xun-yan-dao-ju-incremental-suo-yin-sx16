@@ -3,6 +3,9 @@ import json
 from pathlib import Path
 import sqlite3
 
+from ..business_facts.contracts import (
+    facts_from_rows, parse_recall, parse_signoff, parse_stop,
+)
 from ..model import Conflict, ContractError, Missing, encoded, fingerprint, identifier, integer, mapping, text
 from .contracts import Snapshot, parse_changes
 
@@ -21,6 +24,25 @@ CREATE TABLE IF NOT EXISTS switchboard (
 );
 CREATE TABLE IF NOT EXISTS exclusion (
     key TEXT PRIMARY KEY, turn INTEGER NOT NULL, withheld INTEGER NOT NULL, comment TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS recall_orders (
+    id INTEGER PRIMARY KEY,
+    key TEXT NOT NULL, through INTEGER NOT NULL,
+    window_start INTEGER NOT NULL, window_end INTEGER NOT NULL,
+    region TEXT NOT NULL DEFAULT 'all',
+    reason TEXT NOT NULL DEFAULT '', operator TEXT NOT NULL, epoch INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS discontinuation_orders (
+    id INTEGER PRIMARY KEY,
+    key TEXT NOT NULL, through INTEGER,
+    window_start INTEGER NOT NULL, window_end INTEGER NOT NULL,
+    reason TEXT NOT NULL DEFAULT '', operator TEXT NOT NULL, epoch INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS release_signoffs (
+    id INTEGER PRIMARY KEY,
+    key TEXT NOT NULL, revision INTEGER NOT NULL, signed_by TEXT NOT NULL,
+    window_start INTEGER NOT NULL, window_end INTEGER NOT NULL,
+    reason TEXT NOT NULL DEFAULT '', operator TEXT NOT NULL, epoch INTEGER NOT NULL
 );
 '''
 
@@ -65,6 +87,19 @@ def materialize(db, number):
     return rows, revisions, json.loads(options), json.loads(search), parent, seal
 
 
+def load_facts(db):
+    recalls = db.execute(
+        'SELECT id,key,through,window_start,window_end,region,reason,operator,epoch '
+        'FROM recall_orders ORDER BY id').fetchall()
+    stops = db.execute(
+        'SELECT id,key,window_start,window_end,reason,operator,epoch,through '
+        'FROM discontinuation_orders ORDER BY id').fetchall()
+    signoffs = db.execute(
+        'SELECT id,key,revision,signed_by,window_start,window_end,reason,operator,epoch '
+        'FROM release_signoffs ORDER BY id').fetchall()
+    return facts_from_rows(recalls, stops, signoffs)
+
+
 def switch(db, version, method, operator):
     command = 'INSERT INTO switchboard(target,action,owner) VALUES (?,?,?)'
     return db.execute(command, (version,method,operator)).lastrowid
@@ -97,7 +132,8 @@ class Catalog:
             documents, _, policy, index, parent, digest = materialize(db, version)
             holds = {key: {'revision': turn,'blocked': bool(blocked),'reason': reason}
                      for key,turn,blocked,reason in db.execute('SELECT * FROM exclusion')}
-        return Snapshot(generation, version, parent, digest, index, policy, holds, documents)
+            facts = load_facts(db)
+        return Snapshot(generation, version, parent, digest, index, policy, holds, documents, facts)
 
     def promote(self, request):
         delta = parse_changes(mapping(request, 'edition delta'))
@@ -149,6 +185,55 @@ class Catalog:
                 raise Conflict('STALE_HOLD')
             epoch = switch(db,version,'hold',maker)
         return {'key':item,'revision':turn,'blocked':flag,'reason':why,'epoch':epoch,'version':version}
+
+    def _record_fact(self, payload, parse, action, insert_sql, params):
+        """登记一条与代际内容解耦的当前业务事实，并推动激活代际前进。"""
+        parsed = parse(payload)
+        gate = integer(payload.get('expected_epoch'), 'expected_epoch')
+        with self.database.transaction(True) as db:
+            epoch, version = pointer(db, gate)
+            new_epoch = switch(db, version, action, parsed['operator'])
+            fact_id = db.execute(insert_sql, params(parsed, new_epoch)).lastrowid
+        receipt = {'kind': action, 'fact_id': fact_id, 'epoch': new_epoch, 'version': version}
+        receipt.update(parsed)
+        return receipt
+
+    def register_recall(self, payload):
+        """登记撤回令：覆盖 through 修订及更早版本，回滚后依然有效。"""
+        return self._record_fact(
+            payload, parse_recall, 'recall',
+            'INSERT INTO recall_orders(key,through,window_start,window_end,region,reason,operator,epoch)'
+            ' VALUES (?,?,?,?,?,?,?,?)',
+            lambda p, epoch: (p['key'], p['through'], p['start'], p['end'], p['region'],
+                               p['reason'], p['operator'], epoch))
+
+    def register_discontinuation(self, payload):
+        """登记停办令：业务停办继续拦截该键（默认全部修订）。"""
+        return self._record_fact(
+            payload, parse_stop, 'discontinue',
+            'INSERT INTO discontinuation_orders(key,through,window_start,window_end,reason,operator,epoch)'
+            ' VALUES (?,?,?,?,?,?,?)',
+            lambda p, epoch: (p['key'], p['through'], p['start'], p['end'], p['reason'],
+                              p['operator'], epoch))
+
+    def register_signoff(self, payload):
+        """登记放行签核：只覆盖写明的当前修订。"""
+        return self._record_fact(
+            payload, parse_signoff, 'signoff',
+            'INSERT INTO release_signoffs(key,revision,signed_by,window_start,window_end,reason,operator,epoch)'
+            ' VALUES (?,?,?,?,?,?,?,?)',
+            lambda p, epoch: (p['key'], p['revision'], p['by'], p['start'], p['end'],
+                               p['reason'], p['operator'], epoch))
+
+    def fact_summary(self):
+        with self.database.transaction() as db:
+            counts = {
+                'recalls': db.execute('SELECT count(*) FROM recall_orders').fetchone()[0],
+                'discontinuations': db.execute('SELECT count(*) FROM discontinuation_orders').fetchone()[0],
+                'signoffs': db.execute('SELECT count(*) FROM release_signoffs').fetchone()[0],
+                'freezes': db.execute('SELECT count(*) FROM exclusion WHERE withheld=1').fetchone()[0],
+            }
+        return counts
 
     def history(self, after=0):
         with self.database.transaction() as db:
